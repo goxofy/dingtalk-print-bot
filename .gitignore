@@ -1,0 +1,33 @@
+# Virtual environments
+venv/
+.venv/
+
+# Secrets & local runtime configs (never commit real .env or config.yaml)
+.env
+.env.*
+!.env.example
+config.yaml
+config.yaml.*
+
+# Runtime working files, logs & SQLite databases
+work/
+logs/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

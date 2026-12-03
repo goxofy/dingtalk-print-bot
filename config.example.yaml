@@ -1,0 +1,111 @@
+# 钉钉打印机器人配置模板（config.example.yaml）
+# 部署时请复制为 config.yaml，按宿主机环境设置 backend（cups / sumatra / mock）与实际打印机队列名。
+
+# 打印后端选择：mock | sumatra | cups
+backend: cups
+
+# 工作目录（保存下载原件、转换后的 PDF、SQLite 队列数据库、日志和 mock 记录）
+work_dir: ./work
+
+# 打印机编号 -> 显示名、系统队列名、能力及各自默认选项
+# （仍向下兼容旧格式 `"1": "Printer_Office"`，旧格式默认显示名为 "1 号机"）
+printers:
+  "1":
+    display_name: "办公室打印机"
+    system_name: "Printer_Office"
+    supports_color: true
+    duplex: "auto"
+    default_color: "bw"
+    default_duplex: "duplex"
+  "2":
+    display_name: "中登打印机"
+    system_name: "Printer_SiteA"
+    driver: "brlaser"    # 可选：针对需 brlaser 光栅化的黑白激光机（如通过 socket://192.168.1.51:9100）
+    supports_color: false
+    duplex: "manual"
+    default_color: "bw"
+    default_duplex: "simplex"
+  "3":
+    display_name: "碧桂园打印机"
+    system_name: "Printer_SiteB"
+    supports_color: false
+    duplex: "manual"
+    default_color: "bw"
+    default_duplex: "simplex"
+
+# 默认使用的打印机编号（卡片未配置或发送失败时的降级目标）
+default_printer: "1"
+
+# 互动选机卡片超时时间（秒，两步共用一个窗口，超时自动取消并清理本地文件）
+selection_timeout_sec: 300
+
+# 互动选机卡片配置（模板 ID 优先读取环境变量 DINGTALK_CARD_TEMPLATE_ID，此处作为兜底）
+card:
+  enabled: true
+  template_id: ""
+
+# 基础打印参数
+print_defaults:
+  paper: "A4"
+  copies: 1
+  duplex: false       # false=单面，true=双面
+  auto_rotate: true   # 自动旋转以适配纸张方向
+  fit: true           # 适应页面（不裁切）
+
+# 文件校验规则
+limits:
+  max_file_size_mb: 50
+  allowed_extensions:
+    - ".pdf"
+    - ".jpg"
+    - ".jpeg"
+    - ".png"
+    - ".doc"
+    - ".docx"
+    - ".xls"
+    - ".xlsx"
+    - ".ppt"
+    - ".pptx"
+    - ".wps"
+    - ".et"
+    - ".dps"
+    - ".rtf"
+    - ".odt"
+    - ".ods"
+    - ".odp"
+
+# 文件安全清理策略（秒）
+retention:
+  success_delete_seconds: 600     # 成功后 10 分钟删除本地原件与中间 PDF
+  failed_delete_seconds: 86400    # 失败件保留 24 小时后删除
+  cleanup_interval_seconds: 60    # 后台清理检查周期
+
+# 发送人白名单（优先读取环境变量 ALLOWED_STAFF_IDS；若环境变量未设置则使用此处列表）
+security:
+  allowed_staff_ids:
+    - "0123456789012345"
+
+# SumatraPDF 便携版配置（backend=sumatra 时生效）
+sumatra:
+  executable_path: "C:\\Tools\\SumatraPDF\\SumatraPDF.exe"
+  timeout_seconds: 60
+
+# CUPS 配置（backend=cups 时生效，适用于 macOS/Linux）
+cups:
+  lp_command: "lp"
+  timeout_seconds: 60
+  brlaser_filter_path: "./tools/brlaser/rastertobrlaser"
+  brlaser_ppd_path: "./tools/brlaser/br1600.ppd"
+  cgpdftoraster_path: "/usr/libexec/cups/filter/cgpdftoraster"
+
+# 企业 WPS 文档转换服务（自备，用于 Office 文档转 PDF；无本地转换回退）
+wps_remote:
+  enabled: true
+  base_url: "https://wps.example.com"
+  upload_path: "/web-preview/api/upload"
+  convert_path: "/web-preview/api/convert"
+  download_path: "/web-preview/api/download/{download}"
+  timeout_sec: 120      # 单次 HTTP 请求超时（秒），代码自动钳制在 5~600 之间
+  verify_tls: true
+  file_field: "file"
+  target_format: "pdf"

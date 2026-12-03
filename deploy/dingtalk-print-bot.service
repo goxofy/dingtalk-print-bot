@@ -1,0 +1,31 @@
+# 钉钉打印机器人 Linux systemd 服务示例
+# 使用方法：
+#   1. 将 User、WorkingDirectory、ExecStart、EnvironmentFile 替换为实际部署用户与项目路径
+#   2. 复制到 /etc/systemd/system/dingtalk-print-bot.service
+#   3. 执行：
+#        sudo systemctl daemon-reload
+#        sudo systemctl enable --now dingtalk-print-bot
+#        sudo systemctl status dingtalk-print-bot
+#        journalctl -u dingtalk-print-bot -f
+
+[Unit]
+Description=DingTalk Print Bot (Stream Mode + WPS Remote Conversion)
+After=network-online.target cups.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 请将 <deploy_user> 替换为实际运行服务的 Linux 用户名（建议非 root 普通用户）
+User=<deploy_user>
+# 请将路径替换为实际项目根目录
+WorkingDirectory=/opt/dingtalk-print-bot
+# 可选：加载 .env 中的钉钉凭证与白名单（若不存在不阻断启动，由应用自行加载同目录 .env）
+EnvironmentFile=-/opt/dingtalk-print-bot/.env
+Environment=PYTHONUNBUFFERED=1
+# 使用项目独立 venv 启动生产入口
+ExecStart=/opt/dingtalk-print-bot/venv/bin/python -m app.main --config /opt/dingtalk-print-bot/config.yaml
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
